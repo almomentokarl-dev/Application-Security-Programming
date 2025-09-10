@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cipher Application</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .container { background: #f5f5f5; padding: 20px; border-radius: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        textarea { height: 100px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin-right: 10px; }
+        button:hover { background: #0056b3; }
+        .result { background: #d4edda; border: 1px solid #c3e6cb; padding: 15px; border-radius: 4px; margin-top: 20px; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; padding: 10px; border-radius: 4px; margin-bottom: 15px; }
+        .logout { float: right; background: #dc3545; }
+        .logout:hover { background: #c82333; }
+        .cipher-info { background: #e9ecef; padding: 10px; border-radius: 4px; margin-bottom: 15px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Cipher Application</h1>
+        <p>Welcome, {{ user.username }}! Choose your cipher and encrypt/decrypt your text.</p>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="error">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="text">Enter Text:</label>
+                <textarea name="text" id="text" placeholder="Enter the text you want to encrypt or decrypt..." required>{{ request.POST.text }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="cipher">Choose Cipher:</label>
+                <select name="cipher" id="cipher" onchange="toggleFields()" required>
+                    <option value="atbash" {% if request.POST.cipher == 'atbash' %}selected{% endif %}>Atbash Cipher</option>
+                    <option value="caesar" {% if request.POST.cipher == 'caesar' %}selected{% endif %}>Caesar Cipher</option>
+                    <option value="vigenere" {% if request.POST.cipher == 'vigenere' %}selected{% endif %}>Vigenere Cipher</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="shift-group" style="display: none;">
+                <label for="shift">Caesar Shift (1-25):</label>
+                <input type="number" name="shift" id="shift" min="1" max="25" value="{{ request.POST.shift|default:3 }}">
+            </div>
+
+            <div class="form-group" id="key-group" style="display: none;">
+                <label for="key">Vigenere Key:</label>
+                <input type="text" name="key" id="key" placeholder="Enter key (letters only)" value="{{ request.POST.key }}">
+            </div>
+
+            <div class="form-group">
+                <label for="operation">Operation:</label>
+                <select name="operation" id="operation">
+                    <option value="encrypt" {% if request.POST.operation == 'encrypt' %}selected{% endif %}>Encrypt</option>
+                    <option value="decrypt" {% if request.POST.operation == 'decrypt' %}selected{% endif %}>Decrypt</option>
+                </select>
+            </div>
+
+            <button type="submit">Process Text</button>
+            <a href="{% url 'logout' %}" class="logout" style="text-decoration: none;">
+                <button type="button" class="logout">Logout</button>
+            </a>
+        </form>
+
+        <div class="cipher-info">
+            <strong>Cipher Information:</strong>
+            <ul>
+                <li><strong>Atbash:</strong> Substitutes each letter with its reverse alphabet position (A↔Z, B↔Y, etc.)</li>
+                <li><strong>Caesar:</strong> Shifts each letter by a fixed number of positions in the alphabet</li>
+                <li><strong>Vigenere:</strong> Uses a keyword to shift letters by varying amounts</li>
+            </ul>
+        </div>
+
+        {% if result %}
+        <div class="result">
+            <h3>Result:</h3>
+            <p style="font-family: monospace; font-size: 16px; word-break: break-all;">{{ result }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function toggleFields() {
+            const cipher = document.getElementById('cipher').value;
+            const shiftGroup = document.getElementById('shift-group');
+            const keyGroup = document.getElementById('key-group');
+            
+            // Hide all optional fields
+            shiftGroup.style.display = 'none';
+            keyGroup.style.display = 'none';
+            
+            // Show relevant fields
+            if (cipher === 'caesar') {
+                shiftGroup.style.display = 'block';
+            } else if (cipher === 'vigenere') {
+                keyGroup.style.display = 'block';
+            }
+        }
+        
+        // Initialize on page load
+        toggleFields();
+    </script>
+</body>
+</html>
